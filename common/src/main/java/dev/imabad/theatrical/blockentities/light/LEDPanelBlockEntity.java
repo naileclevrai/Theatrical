@@ -3,12 +3,10 @@ package dev.imabad.theatrical.blockentities.light;
 import dev.imabad.theatrical.api.Fixture;
 import dev.imabad.theatrical.blockentities.BlockEntities;
 import dev.imabad.theatrical.fixtures.Fixtures;
+import dev.imabad.theatrical.util.DmxChannels;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-
-import java.util.Arrays;
 
 public class LEDPanelBlockEntity extends BaseDMXConsumerLightBlockEntity {
     public LEDPanelBlockEntity(BlockPos blockPos, BlockState blockState) {
@@ -23,40 +21,32 @@ public class LEDPanelBlockEntity extends BaseDMXConsumerLightBlockEntity {
 
     @Override
     public void consume(byte[] dmxValues) {
-        int start = this.getChannelStart() > 0 ? this.getChannelStart() - 1 : 0;
-        byte[] ourValues = Arrays.copyOfRange(dmxValues, start,
-                start+ this.getChannelCount());
-        if(ourValues.length < 4){
+        if (!DmxChannels.hasChannels(dmxValues, getChannelStart(), 4)) {
             return;
         }
-        if(this.storePrev()){
-            level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
-        }
+        boolean prevAdvanced = beginDmxUpdate();
         boolean hasUpdated = false;
-        int newIntensity = convertByteToInt(ourValues[0]);
+        int newIntensity = DmxChannels.read(dmxValues, getChannelStart(), 0);
         if(intensity != newIntensity){
             intensity = newIntensity;
             hasUpdated = true;
         }
-        int newRed = convertByteToInt(ourValues[1]);
+        int newRed = DmxChannels.read(dmxValues, getChannelStart(), 1);
         if(red != newRed) {
             red = newRed;
             hasUpdated = true;
         }
-        int newGreen = convertByteToInt(ourValues[2]);
+        int newGreen = DmxChannels.read(dmxValues, getChannelStart(), 2);
         if(green != newGreen){
             green = newGreen;
             hasUpdated = true;
         }
-        int newBlue = convertByteToInt(ourValues[3]);
+        int newBlue = DmxChannels.read(dmxValues, getChannelStart(), 3);
         if(blue != newBlue){
             blue = newBlue;
             hasUpdated = true;
         }
-        if(hasUpdated) {
-            level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
-            setChanged();
-        }
+        finishDmxUpdate(hasUpdated, prevAdvanced);
     }
 
     @Override

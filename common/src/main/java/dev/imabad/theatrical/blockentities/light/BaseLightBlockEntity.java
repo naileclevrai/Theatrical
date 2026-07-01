@@ -178,9 +178,22 @@ public abstract class BaseLightBlockEntity extends ClientSyncBlockEntity impleme
         return false;
     }
 
+    /** Single client sync per DMX frame (avoids double sendBlockUpdated). */
+    protected void finishDmxConsume(boolean valuesChanged, boolean prevAdvanced) {
+        if (level == null || level.isClientSide()) {
+            return;
+        }
+        if (valuesChanged || prevAdvanced) {
+            level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+        if (valuesChanged) {
+            setChanged();
+        }
+    }
+
     public static <T extends BlockEntity> void tick(Level level, BlockPos pos, BlockState state, T be) {
         BaseLightBlockEntity tile = (BaseLightBlockEntity) be;
-        if(tile.shouldTrace()){
+        if (level.isClientSide() && tile.shouldTrace()) {
             tile.distance = tile.doRayTrace();
         }
         tile.tick();
@@ -437,7 +450,15 @@ public abstract class BaseLightBlockEntity extends ClientSyncBlockEntity impleme
 
     @Override
     public void lightTick() {
-
+        if (level != null && level.isClientSide()) {
+            prevPan = pan;
+            prevTilt = tilt;
+            prevFocus = focus;
+            prevIntensity = intensity;
+            prevRed = red;
+            prevGreen = green;
+            prevBlue = blue;
+        }
     }
 
     @Override

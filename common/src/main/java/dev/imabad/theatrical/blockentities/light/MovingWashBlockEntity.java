@@ -4,14 +4,12 @@ import dev.imabad.theatrical.api.Fixture;
 import dev.imabad.theatrical.blockentities.BlockEntities;
 import dev.imabad.theatrical.blocks.light.MovingWashBlock;
 import dev.imabad.theatrical.fixtures.Fixtures;
+import dev.imabad.theatrical.util.DmxChannels;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-
-import java.util.Arrays;
 
 public class MovingWashBlockEntity extends BaseDMXConsumerLightBlockEntity {
     public MovingWashBlockEntity(BlockEntityType<?> blockEntityType, BlockPos blockPos, BlockState blockState) {
@@ -29,24 +27,21 @@ public class MovingWashBlockEntity extends BaseDMXConsumerLightBlockEntity {
 
     @Override
     public void consume(byte[] dmxValues) {
-        int start = this.getChannelStart() > 0 ? this.getChannelStart() - 1 : 0;
-        byte[] ourValues = Arrays.copyOfRange(dmxValues, start,
-                start+ this.getChannelCount());
-        if(ourValues.length < 7){
+        if (!DmxChannels.hasChannels(dmxValues, getChannelStart(), 7)) {
             return;
         }
-        if(this.storePrev()){
-            level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
-        }
-        intensity = convertByteToInt(ourValues[0]);
-        red = convertByteToInt(ourValues[1]);
-        green = convertByteToInt(ourValues[2]);
-        blue = convertByteToInt(ourValues[3]);
-        focus = convertByteToInt(ourValues[4]);
-        pan = (int) ((convertByteToInt(ourValues[5]) * 360) / 255f) - 180;
-        tilt = (int) ((convertByteToInt(ourValues[6]) * 270) / 255F) - 225;
-        level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
-        setChanged();
+        boolean prevAdvanced = beginDmxUpdate();
+        int _pi = intensity, _pr = red, _pg = green, _pb = blue, _pf = focus, _pp = pan, _pt = tilt;
+        intensity = DmxChannels.read(dmxValues, getChannelStart(), 0);
+        red = DmxChannels.read(dmxValues, getChannelStart(), 1);
+        green = DmxChannels.read(dmxValues, getChannelStart(), 2);
+        blue = DmxChannels.read(dmxValues, getChannelStart(), 3);
+        focus = DmxChannels.read(dmxValues, getChannelStart(), 4);
+        pan = (int) ((DmxChannels.read(dmxValues, getChannelStart(), 5) * 360) / 255f) - 180;
+        tilt = (int) ((DmxChannels.read(dmxValues, getChannelStart(), 6) * 270) / 255F) - 225;
+        boolean hasUpdated = intensity != _pi || red != _pr || green != _pg || blue != _pb
+                || focus != _pf || pan != _pp || tilt != _pt;
+        finishDmxUpdate(hasUpdated, prevAdvanced);
     }
 
     @Override
