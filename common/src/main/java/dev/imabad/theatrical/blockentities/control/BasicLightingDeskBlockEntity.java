@@ -1,9 +1,9 @@
 package dev.imabad.theatrical.blockentities.control;
 
 import dev.imabad.theatrical.api.dmx.BelongsToNetwork;
-import dev.imabad.theatrical.api.dmx.DMXConsumer;
 import dev.imabad.theatrical.blockentities.BlockEntities;
 import dev.imabad.theatrical.blockentities.ClientSyncBlockEntity;
+import dev.imabad.theatrical.networks.ServerDmxBroker;
 import dev.imabad.theatrical.networks.TheatricalNetworkData;
 import dev.imabad.theatrical.util.UUIDUtil;
 import net.minecraft.core.BlockPos;
@@ -120,9 +120,7 @@ public class BasicLightingDeskBlockEntity extends ClientSyncBlockEntity implemen
         if(level != null && level.getServer() != null) {
             var network = TheatricalNetworkData.getInstance(level.getServer().overworld()).getNetwork(networkId);
             if(network != null) {
-                Collection<DMXConsumer> consumers = network.dmx().getConsumers(universe);
-                if(consumers != null)
-                    consumers.forEach(consumer -> consumer.consume(data));
+                ServerDmxBroker.queue(networkId, universe, data);
             }
         }
     }

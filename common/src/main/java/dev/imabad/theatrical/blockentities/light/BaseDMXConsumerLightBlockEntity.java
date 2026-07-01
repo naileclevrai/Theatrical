@@ -136,6 +136,18 @@ public abstract class BaseDMXConsumerLightBlockEntity extends BaseLightBlockEnti
         }
     }
 
+    /** Capture prev* on server before reading DMX; returns true if prev* advanced. */
+    protected boolean beginDmxUpdate() {
+        if (level == null || level.isClientSide()) {
+            return false;
+        }
+        return storePrev();
+    }
+
+    protected void finishDmxUpdate(boolean valuesChanged, boolean prevAdvanced) {
+        finishDmxConsume(valuesChanged, prevAdvanced);
+    }
+
     @Override
     public void setLevel(Level level) {
         super.setLevel(level);
