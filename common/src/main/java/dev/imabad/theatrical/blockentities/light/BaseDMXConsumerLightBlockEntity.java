@@ -136,6 +136,11 @@ public abstract class BaseDMXConsumerLightBlockEntity extends BaseLightBlockEnti
         }
     }
 
+    @Override
+    public boolean hasPanTiltFocusChannels() {
+        return channelCount >= 7;
+    }
+
     /** Capture prev* on server before reading DMX; returns true if prev* advanced. */
     protected boolean beginDmxUpdate() {
         if (level == null || level.isClientSide()) {

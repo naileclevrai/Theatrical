@@ -9,6 +9,7 @@ import dev.imabad.theatrical.blocks.HangableBlock;
 import dev.imabad.theatrical.blocks.light.BaseLightBlock;
 import dev.imabad.theatrical.config.TheatricalConfig;
 import dev.imabad.theatrical.lighting.LightManager;
+import dev.imabad.theatrical.networks.dmxframe.DmxFrameSync;
 import dev.imabad.theatrical.mixin.ClipContextAccessor;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.client.Minecraft;
@@ -178,17 +179,58 @@ public abstract class BaseLightBlockEntity extends ClientSyncBlockEntity impleme
         return false;
     }
 
-    /** Single client sync per DMX frame (avoids double sendBlockUpdated). */
+    /** Single client sync per DMX frame (batched via {@link DmxFrameSync} when enabled). */
     protected void finishDmxConsume(boolean valuesChanged, boolean prevAdvanced) {
         if (level == null || level.isClientSide()) {
             return;
         }
         if (valuesChanged || prevAdvanced) {
-            level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+            if (TheatricalConfig.INSTANCE.COMMON.batchDmxFrameSync) {
+                DmxFrameSync.markDirty(getBlockPos());
+            } else {
+                level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+            }
         }
         if (valuesChanged) {
             setChanged();
         }
+    }
+
+    public int getIntensityChannel() {
+        return intensity;
+    }
+
+    public boolean hasPanTiltFocusChannels() {
+        return false;
+    }
+
+    /** Applies a batched DMX frame entry on the client (replaces NBT sync for runtime values). */
+    public void applyDmxFrameBase(int intensity, int red, int green, int blue,
+                                  int prevIntensity, int prevRed, int prevGreen, int prevBlue) {
+        this.intensity = intensity;
+        this.red = red;
+        this.green = green;
+        this.blue = blue;
+        this.prevIntensity = prevIntensity;
+        this.prevRed = prevRed;
+        this.prevGreen = prevGreen;
+        this.prevBlue = prevBlue;
+    }
+
+    public void applyDmxFramePanTiltFocus(int pan, int tilt, int focus,
+                                          int prevPan, int prevTilt, int prevFocus) {
+        this.pan = pan;
+        this.tilt = tilt;
+        this.focus = focus;
+        this.prevPan = prevPan;
+        this.prevTilt = prevTilt;
+        this.prevFocus = prevFocus;
+    }
+
+    public void syncPrevAnglesToCurrent() {
+        prevPan = pan;
+        prevTilt = tilt;
+        prevFocus = focus;
     }
 
     public static <T extends BlockEntity> void tick(Level level, BlockPos pos, BlockState state, T be) {

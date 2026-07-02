@@ -47,6 +47,21 @@ public class TheatricalConfig {
         @TheatricalConfigItem(minValue = "0")
         public double maxLightDistance = 7.75;
 
+        @TheatricalConfigItem
+        public boolean batchDmxFrameSync = true;
+
+        @TheatricalConfigItem(minValue = "4096", maxValue = "65536")
+        public int dmxFrameMaxChunkBytes = 32768;
+
+        @TheatricalConfigItem(minValue = "0", maxValue = "65536")
+        public int dmxFrameCompressThreshold = 24576;
+
+        @TheatricalConfigItem
+        public boolean dmxFrameDebugStats = false;
+
+        @TheatricalConfigItem
+        public boolean dmxFramePerPlayerSync = true;
+
         private double maxLightDistanceSquared = -1;
 
 

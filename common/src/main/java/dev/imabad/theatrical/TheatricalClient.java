@@ -22,6 +22,7 @@ import dev.imabad.theatrical.client.blockentities.MovingLightRenderer;
 import dev.imabad.theatrical.client.blockentities.MovingWashRenderer;
 import dev.imabad.theatrical.client.dmx.ArtNetManager;
 import dev.imabad.theatrical.client.dmx.ArtNetToNetworkClientData;
+import dev.imabad.theatrical.client.dmx.DmxFrameClientHandler;
 import dev.imabad.theatrical.client.dmx.TheatricalArtNetClient;
 import dev.imabad.theatrical.client.gui.screen.BasicLightingDeskScreen;
 import dev.imabad.theatrical.client.gui.screen.GenericManualPanTiltScreen;
@@ -31,6 +32,7 @@ import dev.imabad.theatrical.config.UniverseConfig;
 import dev.imabad.theatrical.dmx.DMXDevice;
 import dev.imabad.theatrical.lighting.LightManager;
 import dev.imabad.theatrical.net.OpenScreen;
+import dev.imabad.theatrical.net.dmx.DmxFramePacket;
 import dev.imabad.theatrical.net.artnet.ListConsumers;
 import dev.imabad.theatrical.net.artnet.NotifyConsumerChange;
 import dev.imabad.theatrical.net.artnet.RequestNetworks;
@@ -205,6 +207,10 @@ public class TheatricalClient {
                 }
             }
         }
+    }
+
+    public static void handleDmxFrame(DmxFramePacket packet) {
+        DmxFrameClientHandler.handle(packet);
     }
 
     public static void handleListConsumers(ListConsumers listConsumers){
