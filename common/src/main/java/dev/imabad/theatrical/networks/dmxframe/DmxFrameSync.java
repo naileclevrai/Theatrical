@@ -53,7 +53,6 @@ public final class DmxFrameSync {
 
         DmxNetworkBus.beginFlush();
         try {
-            ServerLevel level = server.overworld();
             List<ServerPlayer> players = server.getPlayerList().getPlayers();
             if (players.isEmpty()) {
                 return;
@@ -65,13 +64,13 @@ public final class DmxFrameSync {
 
             if (perPlayer) {
                 for (ServerPlayer player : players) {
-                    List<byte[]> entries = collectEntries(level, snapshot, player);
+                    List<byte[]> entries = collectEntries(server, snapshot, player);
                     if (!entries.isEmpty()) {
                         sendFrame(List.of(player), entries, maxChunkBytes, compressThreshold);
                     }
                 }
             } else {
-                List<byte[]> entries = collectEntries(level, snapshot, null);
+                List<byte[]> entries = collectEntries(server, snapshot, null);
                 if (!entries.isEmpty()) {
                     sendFrame(players, entries, maxChunkBytes, compressThreshold);
                 }
@@ -81,15 +80,18 @@ public final class DmxFrameSync {
         }
     }
 
-    private static List<byte[]> collectEntries(ServerLevel level, Set<BlockPos> snapshot, ServerPlayer viewer) {
+    private static List<byte[]> collectEntries(MinecraftServer server, Set<BlockPos> snapshot, ServerPlayer viewer) {
         List<byte[]> entries = new ArrayList<>(snapshot.size());
         FriendlyByteBuf scratch = DmxFrameBufferPool.chunkBuffer();
         for (BlockPos pos : snapshot) {
+            BlockEntity be = findBlockEntity(server, pos);
+            if (be == null) {
+                continue;
+            }
             if (viewer != null && !isChunkVisibleTo(viewer, pos)) {
                 continue;
             }
-            BlockEntity be = level.getBlockEntity(pos);
-            if (be == null || DmxFrameCodec.encodedSize(be) <= 0) {
+            if (DmxFrameCodec.encodedSize(be) <= 0) {
                 continue;
             }
             scratch.clear();
@@ -97,6 +99,16 @@ public final class DmxFrameSync {
             entries.add(DmxFrameBufferPool.copyReadable(scratch));
         }
         return entries;
+    }
+
+    private static BlockEntity findBlockEntity(MinecraftServer server, BlockPos pos) {
+        for (ServerLevel level : server.getAllLevels()) {
+            BlockEntity be = level.getBlockEntity(pos);
+            if (be != null) {
+                return be;
+            }
+        }
+        return null;
     }
 
     private static void sendFrame(List<ServerPlayer> recipients, List<byte[]> entries,
