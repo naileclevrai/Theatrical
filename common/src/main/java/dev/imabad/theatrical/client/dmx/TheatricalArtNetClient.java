@@ -26,6 +26,8 @@ import io.netty.util.collection.IntObjectMap;
 import net.minecraft.client.Minecraft;
 
 import java.net.InetAddress;
+import java.net.InterfaceAddress;
+import java.net.NetworkInterface;
 import java.net.SocketException;
 import java.nio.ByteBuffer;
 import java.util.*;
@@ -153,14 +155,44 @@ public class TheatricalArtNetClient extends ArtNetClient {
 //        queuedMessages.add(getCommandResponse);
     }
 
-    private void sendTOD(short subnet, short universe){
+    private void sendTOD(short subnet, short universe) {
+        sendTOD(subnet, universe, null);
+    }
+
+    private void sendTOD(short subnet, short universe, InetAddress requester) {
+        Map<RDMDeviceId, DMXDevice> devices = getProxyMap(subnet, universe);
         ArtTodDataPacket replyPacket = new ArtTodDataPacket();
-        replyPacket.setTotalDevices(proxiedDevices.size() + 1);
+        replyPacket.setTotalDevices(devices.size());
         replyPacket.setUniverse(subnet, universe);
-        for (RDMDeviceId proxiedDevice : getProxyMap(subnet, universe).keySet()) {
+        for (RDMDeviceId proxiedDevice : devices.keySet()) {
             replyPacket.addDevice(proxiedDevice.toBytes());
         }
-        getArtNetServer().broadcastPacket(replyPacket);
+        if (requester != null) {
+            getArtNetServer().unicastPacket(replyPacket, requester);
+        } else {
+            getArtNetServer().broadcastPacket(replyPacket);
+        }
+    }
+
+    private static int portAddressForUniverse(int subnet, int universe) {
+        return (subnet & 0x0F) << 4 | (universe & 0x0F);
+    }
+
+    private static InetAddress resolveBroadcastAddress(InetAddress bindAddress) {
+        try {
+            NetworkInterface networkInterface = NetworkInterface.getByInetAddress(bindAddress);
+            if (networkInterface != null) {
+                for (InterfaceAddress interfaceAddress : networkInterface.getInterfaceAddresses()) {
+                    InetAddress broadcast = interfaceAddress.getBroadcast();
+                    if (broadcast != null) {
+                        return broadcast;
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return null;
     }
 
 
@@ -220,13 +252,19 @@ public class TheatricalArtNetClient extends ArtNetClient {
             }
             case ART_TOD_REQUEST: {
                 ArtTodRequestPacket requestPacket = (ArtTodRequestPacket) packet;
-                sendTOD((short) requestPacket.getSubnetID(), (short)  requestPacket.getUniverseID());
+                short requestSubnet = (short) requestPacket.getSubnetID();
+                short requestUniverse = (short) requestPacket.getUniverseID();
+                if (isSubscribedTo(requestSubnet, requestUniverse)) {
+                    sendTOD(requestSubnet, requestUniverse, sourceAddress);
+                }
                 break;
             }
             case ART_TOD_CONTROL: {
                 ArtTodControlPacket controlPacket = (ArtTodControlPacket) packet;
-                if (controlPacket.isFlush()) {
-                    sendTOD((short) controlPacket.getSubnetID(), (short)  controlPacket.getUniverseID());
+                short controlSubnet = (short) controlPacket.getSubnetID();
+                short controlUniverse = (short) controlPacket.getUniverseID();
+                if (controlPacket.isFlush() && isSubscribedTo(controlSubnet, controlUniverse)) {
+                    sendTOD(controlSubnet, controlUniverse, sourceAddress);
                 }
                 break;
             }
@@ -466,7 +504,7 @@ public class TheatricalArtNetClient extends ArtNetClient {
                             ArtRdmPacket sendArtRdmPacket = new ArtRdmPacket();
                             sendArtRdmPacket.setRdmPacket(getCommandResponse);
                             sendArtRdmPacket.setNet(0);
-                            sendArtRdmPacket.setAddress(0 << 4 | universe);
+                            sendArtRdmPacket.setAddress(portAddressForUniverse(subnet, universe));
                             sendArtRdmPacket.write();
                             getArtNetServer().unicastPacket(sendArtRdmPacket, sourceAddress);
                             return;
@@ -499,7 +537,7 @@ public class TheatricalArtNetClient extends ArtNetClient {
                             ArtRdmPacket sendArtRdmPacket = new ArtRdmPacket();
                             sendArtRdmPacket.setRdmPacket(setCommandResponse);
                             sendArtRdmPacket.setNet(0);
-                            sendArtRdmPacket.setAddress(0 << 4 | universe);
+                            sendArtRdmPacket.setAddress(portAddressForUniverse(subnet, universe));
                             sendArtRdmPacket.write();
                             getArtNetServer().unicastPacket(sendArtRdmPacket, sourceAddress);
                             return;
@@ -550,7 +588,10 @@ public class TheatricalArtNetClient extends ArtNetClient {
                             }
                         }
                     });
-            getArtNetServer().setBroadcastAddress("127.0.0.255");
+            InetAddress broadcastAddress = resolveBroadcastAddress(networkInterfaceAddress);
+            if (broadcastAddress != null) {
+                getArtNetServer().setBroadcastAddress(broadcastAddress.getHostAddress());
+            }
             buildAndSetPollReply();
             getArtNetServer().start(networkInterfaceAddress);
 
@@ -567,18 +608,32 @@ public class TheatricalArtNetClient extends ArtNetClient {
         defaultReplyPacket.setShortName("Theatrical");
         defaultReplyPacket.setNodeStyle(NodeStyle.ST_NODE);
         defaultReplyPacket.setEstaManufacturerCode(0x7ff0);
-        byte nodeStatus = (byte) 0;
-        nodeStatus |= (byte) (3 << 6);
-        nodeStatus |= 3 << 4;
-        nodeStatus |= 0b00000010;
-        defaultReplyPacket.setNodeStatus(nodeStatus);
+        // Node OK, RDM enabled (bit 2 = 0), indicators normal
+        defaultReplyPacket.setNodeStatus(0);
+        List<UniverseConfig> enabledUniverses = TheatricalConfig.INSTANCE.CLIENT.universes.values().stream()
+                .filter(UniverseConfig::isEnabled)
+                .limit(4)
+                .toList();
+        int portCount = Math.max(1, enabledUniverses.size());
         PortDescriptor[] ports = new PortDescriptor[4];
-        int portCount = 0;
-        for(int i = 0; i < 4; i++){
-            ports[i] = new PortDescriptor(true, false, PortType.DMX512, (byte) 0 ,(byte) 0, 0, 0);
+        byte[] dmxIns = new byte[4];
+        byte[] dmxOuts = new byte[4];
+        for (int i = 0; i < 4; i++) {
+            if (i < enabledUniverses.size()) {
+                UniverseConfig universeConfig = enabledUniverses.get(i);
+                int portAddress = portAddressForUniverse(universeConfig.subnet, universeConfig.universe);
+                ports[i] = new PortDescriptor(true, false, PortType.DMX512, (byte) 0, (byte) 0, portAddress, 0);
+                dmxIns[i] = (byte) portAddress;
+            } else {
+                ports[i] = new PortDescriptor(false, false, PortType.DMX512, (byte) 0, (byte) 0, 0, 0);
+                dmxIns[i] = 0;
+            }
+            dmxOuts[i] = 0;
         }
         defaultReplyPacket.setNumPorts(portCount);
         defaultReplyPacket.setPorts(ports);
+        defaultReplyPacket.setDmxIns(dmxIns);
+        defaultReplyPacket.setDmxOuts(dmxOuts);
         defaultReplyPacket.setVersionInfo(1);
         defaultReplyPacket.setSubSwitch(0);
         defaultReplyPacket.setOemCode(0x0007);
