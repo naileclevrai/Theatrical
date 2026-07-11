@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
@@ -16,7 +17,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
-import net.minecraft.world.ticks.ScheduledTick;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class HangableBlock extends HorizontalDirectionalBlock {
@@ -49,9 +49,37 @@ public abstract class HangableBlock extends HorizontalDirectionalBlock {
     }
 
     @Override
-    public BlockState updateShape(BlockState blockState, Direction direction, BlockState blockState2, LevelAccessor levelAccessor, BlockPos blockPos, BlockPos blockPos2) {
-        levelAccessor.getBlockTicks().schedule(new ScheduledTick<>(this, blockPos, 3, 0));
-        return super.updateShape(blockState, direction, blockState2, levelAccessor, blockPos, blockPos2);
+    public BlockState updateShape(BlockState blockState, Direction direction, BlockState neighborState, LevelAccessor levelAccessor, BlockPos blockPos, BlockPos neighborPos) {
+        if (blockState.getValue(HANGING)
+                && direction == blockState.getValue(HANG_DIRECTION)
+                && levelAccessor instanceof ServerLevel serverLevel) {
+            checkDetachedSupport(serverLevel, blockPos, blockState);
+        } else {
+            levelAccessor.scheduleTick(blockPos, this, 1);
+        }
+        return blockState;
+    }
+
+    @Override
+    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos neighborPos, boolean movedByPiston) {
+        super.neighborChanged(state, level, pos, block, neighborPos, movedByPiston);
+        if (level.isClientSide() || !state.getValue(HANGING)) {
+            return;
+        }
+        if (neighborPos.equals(pos.relative(state.getValue(HANG_DIRECTION)))) {
+            checkDetachedSupport((ServerLevel) level, pos, state);
+        }
+    }
+
+    private void checkDetachedSupport(ServerLevel level, BlockPos pos, BlockState state) {
+        if (state.getValue(BROKEN) || isHanging(level, pos)) {
+            return;
+        }
+        if (state.getValue(HANGING)) {
+            FallingFixtureHelper.startFall(level, pos, state);
+        } else if (!canSurvive(state, level, pos)) {
+            level.destroyBlock(pos, true);
+        }
     }
 
     public boolean isHanging(LevelReader levelReader, BlockPos pos){
@@ -68,14 +96,7 @@ public abstract class HangableBlock extends HorizontalDirectionalBlock {
 
     @Override
     public void tick(BlockState blockState, ServerLevel serverLevel, BlockPos blockPos, RandomSource randomSource) {
-        if (blockState.getValue(BROKEN) || canSurvive(blockState, serverLevel, blockPos)) {
-            return;
-        }
-        if (blockState.getValue(HANGING)) {
-            FallingFixtureHelper.startFall(serverLevel, blockPos, blockState);
-            return;
-        }
-        serverLevel.destroyBlock(blockPos, true);
+        checkDetachedSupport(serverLevel, blockPos, blockState);
     }
 
     public abstract Direction getLightFacing(Direction hangDirection, Player placingPlayer);
