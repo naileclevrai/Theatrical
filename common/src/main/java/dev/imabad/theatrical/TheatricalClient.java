@@ -6,7 +6,10 @@ import com.mojang.math.Axis;
 import dev.architectury.event.events.client.ClientPlayerEvent;
 import dev.architectury.event.events.client.ClientTickEvent;
 import dev.architectury.platform.Platform;
+import dev.architectury.registry.client.level.entity.EntityRendererRegistry;
 import dev.architectury.registry.client.rendering.BlockEntityRendererRegistry;
+import dev.imabad.theatrical.client.entity.FallingFixtureRenderer;
+import dev.imabad.theatrical.entities.Entities;
 import dev.imabad.theatrical.api.dmx.DMXConsumer;
 import dev.imabad.theatrical.blockentities.BlockEntities;
 import dev.imabad.theatrical.blockentities.control.BasicLightingDeskBlockEntity;
@@ -66,6 +69,7 @@ public class TheatricalClient {
         BlockEntityRendererRegistry.register(BlockEntities.LED_FRESNEL.get(), FresnelRenderer::new);
         BlockEntityRendererRegistry.register(BlockEntities.LED_PANEL.get(), LEDPanelRenderer::new);
         BlockEntityRendererRegistry.register(BlockEntities.BASIC_LIGHTING_DESK.get(), BasicLightingConsoleRenderer::new);
+        EntityRendererRegistry.register(Entities.FALLING_FIXTURE, FallingFixtureRenderer::new);
         artNetManager = new ArtNetManager();
         ClientTickEvent.CLIENT_LEVEL_POST.register(world -> {
             if (TheatricalConfig.INSTANCE.CLIENT.artnetEnabled && artNetManager != null) {

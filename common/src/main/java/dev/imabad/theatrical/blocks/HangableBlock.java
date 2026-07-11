@@ -1,6 +1,7 @@
 package dev.imabad.theatrical.blocks;
 
 import dev.imabad.theatrical.api.Support;
+import dev.imabad.theatrical.util.FallingFixtureHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -67,9 +68,14 @@ public abstract class HangableBlock extends HorizontalDirectionalBlock {
 
     @Override
     public void tick(BlockState blockState, ServerLevel serverLevel, BlockPos blockPos, RandomSource randomSource) {
-        if(!blockState.getValue(BROKEN) && !canSurvive(blockState, serverLevel, blockPos)){
-            //TODO: Make light fall.
+        if (blockState.getValue(BROKEN) || canSurvive(blockState, serverLevel, blockPos)) {
+            return;
         }
+        if (blockState.getValue(HANGING)) {
+            FallingFixtureHelper.startFall(serverLevel, blockPos, blockState);
+            return;
+        }
+        serverLevel.destroyBlock(blockPos, true);
     }
 
     public abstract Direction getLightFacing(Direction hangDirection, Player placingPlayer);

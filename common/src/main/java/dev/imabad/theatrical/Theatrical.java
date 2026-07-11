@@ -12,6 +12,7 @@ import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
 import dev.imabad.theatrical.blockentities.BlockEntities;
 import dev.imabad.theatrical.blocks.Blocks;
+import dev.imabad.theatrical.entities.Entities;
 import dev.imabad.theatrical.commands.DMXNetworkModeArgument;
 import dev.imabad.theatrical.commands.MemberRoleArgument;
 import dev.imabad.theatrical.commands.NetworkCommand;
@@ -62,6 +63,7 @@ public class Theatrical {
         TheatricalNet.init();
         Blocks.BLOCKS.register();
         BlockEntities.BLOCK_ENTITIES.register();
+        Entities.ENTITIES.register();
 
         DeferredRegister<ArgumentTypeInfo<?, ?>> argTypes = TheatricalRegistry.get(Registries.COMMAND_ARGUMENT_TYPE);
         registerArgument(argTypes, SingletonArgumentInfo.contextFree(DMXNetworkModeArgument::networkMode), "network_mode", DMXNetworkModeArgument.class);
