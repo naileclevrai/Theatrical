@@ -34,6 +34,23 @@ public class TheatricalConfig {
         public String artNetIP = "";
         @TheatricalConfigItem
         public Map<Integer, UniverseConfig> universes =  new IntObjectHashMap<>();
+
+        /** Screen-space volumetric raymarch beams (falls back to quads under Iris/Shimmer). */
+        @TheatricalConfigItem
+        public boolean volumetricRaymarch = true;
+
+        /** LOW, MEDIUM, HIGH, ULTRA */
+        @TheatricalConfigItem
+        public String raymarchQuality = "HIGH";
+
+        @TheatricalConfigItem(minValue = "0", maxValue = "1")
+        public double raymarchAnisotropy = 0.55;
+
+        @TheatricalConfigItem(minValue = "0", maxValue = "1")
+        public double raymarchDustAmount = 0.55;
+
+        @TheatricalConfigItem(minValue = "1")
+        public int raymarchMaxBeamsPerFrame = 64;
     }
 
     public static class ServerConfig extends BaseConfig{
