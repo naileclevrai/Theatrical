@@ -1,24 +1,26 @@
 package dev.imabad.theatrical.forge.mixin.create;
 
-import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.simibubi.create.foundation.virtualWorld.VirtualRenderWorld;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Redirect;
 
-@Pseudo
-@Mixin(VirtualRenderWorld.class)
+import java.util.Map;
+
+@Mixin(value = VirtualRenderWorld.class, remap = false)
 public class VirtualRenderWorldMixin {
 
-    @ModifyExpressionValue(
-            method = "removeBlockEntity",
-            at=@At(value = "INVOKE", target="Ljava/util/Map;remove(Ljava/lang/Object;)Ljava/lang/Object;")
+    @Redirect(
+            method = "m_46747_(Lnet/minecraft/core/BlockPos;)V",
+            at = @At(value = "INVOKE", target = "Ljava/util/Map;remove(Ljava/lang/Object;)Ljava/lang/Object;"),
+            remap = false
     )
-    private Object injectRemoveBlockEntity(Object original){
-        if(original instanceof BlockEntity be){
+    private Object theatrical$removeBlockEntityWithCleanup(Map<?, ?> map, Object key) {
+        Object removed = map.remove(key);
+        if (removed instanceof BlockEntity be) {
             be.setRemoved();
         }
-        return original;
+        return removed;
     }
 }

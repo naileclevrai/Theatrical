@@ -11,6 +11,7 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 
 import java.nio.ByteBuffer;
+import java.util.Optional;
 import java.util.UUID;
 
 public class BaseDMXData {
@@ -36,8 +37,10 @@ public class BaseDMXData {
             Codec.INT.fieldOf("channelCount").forGetter(BaseDMXData::getChannelCount),
             Codec.INT.fieldOf("channelStartPoint").forGetter(BaseDMXData::getChannelStart),
             Codec.INT.fieldOf("dmxUniverse").forGetter(BaseDMXData::getUniverse),
-            DEVICE_ID_CODEC.fieldOf("deviceId").forGetter(BaseDMXData::getDeviceId)
-    ).apply(instance, BaseDMXData::new));
+            DEVICE_ID_CODEC.optionalFieldOf("deviceId")
+                    .forGetter(data -> Optional.ofNullable(data.getDeviceId()))
+    ).apply(instance, (networkId, channelCount, channelStart, universe, deviceId) ->
+            new BaseDMXData(networkId, channelCount, channelStart, universe, deviceId.orElse(null))));
 
     public static BaseDMXData fromCompoundTag(CompoundTag compoundTag) {
         if(compoundTag.contains("dmxData")) {

@@ -32,10 +32,9 @@ public abstract class BaseDMXConsumerLightBlockEntity extends BaseLightBlockEnti
     @Override
     public void write(CompoundTag compoundTag) {
         super.write(compoundTag);
-        if(dmxData != null) {
+        if (dmxData != null) {
             DataResult<Tag> encode = BaseDMXData.CODEC.encodeStart(NbtOps.INSTANCE, dmxData);
-            Tag dmxDataTag = encode.result().orElse(new CompoundTag());
-            compoundTag.put("dmxData", dmxDataTag);
+            encode.result().ifPresent(tag -> compoundTag.put("dmxData", tag));
         }
     }
 
@@ -45,6 +44,14 @@ public abstract class BaseDMXConsumerLightBlockEntity extends BaseLightBlockEnti
         this.dmxData = BaseDMXData.fromCompoundTag(compoundTag);
         if(compoundTag.contains("last_data")) {
             consume(compoundTag.getByteArray("last_data"), true);
+        }
+        registerWithNetwork();
+    }
+
+    /** Re-register after NBT load (Create disassembly loads data after setLevel). */
+    public void registerWithNetwork() {
+        if (level != null && !level.isClientSide()) {
+            addConsumer();
         }
     }
 
@@ -137,9 +144,7 @@ public abstract class BaseDMXConsumerLightBlockEntity extends BaseLightBlockEnti
     @Override
     public void setLevel(Level level) {
         super.setLevel(level);
-        if(level != null && !level.isClientSide) {
-            addConsumer();
-        }
+        registerWithNetwork();
     }
 
     @Override

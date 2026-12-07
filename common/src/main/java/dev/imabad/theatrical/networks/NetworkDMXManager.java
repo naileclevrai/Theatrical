@@ -54,6 +54,11 @@ public class NetworkDMXManager {
                 .sendTo(knownSenders);
     }
 
+    public boolean hasConsumer(DMXConsumer consumer) {
+        Set<DMXConsumer> universe = dmxUniverseToNodeMap.get(consumer.getUniverse());
+        return universe != null && universe.contains(consumer);
+    }
+
     public void handleDMXData(int universe, byte[] data){
         Collection<DMXConsumer> consumers = getConsumers(universe);
         if(consumers != null) {

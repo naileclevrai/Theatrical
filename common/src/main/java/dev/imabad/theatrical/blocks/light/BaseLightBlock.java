@@ -51,6 +51,12 @@ public abstract class BaseLightBlock extends HangableBlock implements EntityBloc
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        // Create contraptions: hide phantom collision at contraption origin (ContraptionWorld)
+        if (level != null
+                && "com.simibubi.create.content.contraptions.ContraptionWorld".equals(level.getClass().getName())
+                && pos.equals(BlockPos.ZERO.below())) {
+            return Shapes.empty();
+        }
         return super.getShape(state, level, pos, context);
     }
 

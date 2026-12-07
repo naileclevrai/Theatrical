@@ -6,10 +6,10 @@ license = "Apache-2.0"
 [[mods]]
 modId = "theatrical"
 version = "${version}"
-displayName = "Theatrical"
+displayName = "Theatrical (Create)"
 authors = "Rushmead,bright_spark"
 description = '''
-Theatrical, bringing the theatre to Minecraft.
+Theatrical with Create mod compatibility — fixtures can move on contraptions without crashing.
 '''
 #logoFile = ""
 
@@ -31,5 +31,12 @@ side = "BOTH"
 modId = "architectury"
 mandatory = true
 versionRange = "[9.1.12,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.theatrical]]
+modId = "create"
+mandatory = false
+versionRange = "[6.0.0,)"
 ordering = "AFTER"
 side = "BOTH"

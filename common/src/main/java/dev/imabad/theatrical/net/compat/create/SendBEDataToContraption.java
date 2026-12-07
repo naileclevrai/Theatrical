@@ -10,6 +10,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 
 public class SendBEDataToContraption extends BaseS2CMessage {
 
@@ -57,4 +60,17 @@ public class SendBEDataToContraption extends BaseS2CMessage {
     }
 
     public byte[] getDmxData() {return dmxData;}
+
+    /** Sends to players near the contraption entity (more reliable than chunk-only at limits). */
+    public void sendNearEntity(Entity entity) {
+        if (!(entity.level() instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        double range = 128.0;
+        for (ServerPlayer player : serverLevel.players()) {
+            if (player.distanceToSqr(entity) <= range * range) {
+                sendTo(player);
+            }
+        }
+    }
 }

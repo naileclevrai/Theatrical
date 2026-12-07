@@ -47,10 +47,15 @@ dependencies {
 
 
     if(include_shimmer == "true") {
-        //Shimmer
-        modImplementation("com.lowdragmc.shimmer:Shimmer-fabric:${shimmer_version}") {
-            exclude group: "maven.modrinth"
-            exclude group: "com.jozufozu.flywheel"
+        def shimmerJar = rootProject.file(shimmer_local_jar)
+        if (shimmerJar.exists()) {
+            modCompileOnly(files(shimmerJar))
+            modRuntimeOnly(files(shimmerJar))
+        } else {
+            modImplementation("com.lowdragmc.shimmer:Shimmer-fabric:${shimmer_version}") {
+                exclude group: "maven.modrinth"
+                exclude group: "com.jozufozu.flywheel"
+            }
         }
     }
 }

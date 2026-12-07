@@ -24,6 +24,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector4f;
 
 import java.util.Optional;
 
@@ -43,22 +45,31 @@ public abstract class FixtureRenderer<T extends BaseLightBlockEntity> implements
         renderModel(blockEntity, poseStack, vertexConsumer, facing, partialTick, isFlipped, blockState, isHanging, packedLight, packedOverlay);
         beforeRenderBeam(blockEntity, poseStack, vertexConsumer, multiBufferSource, facing, partialTick, isFlipped, blockState, isHanging, packedLight, packedOverlay);
         if(shouldRenderBeam(blockEntity)){
-            final PoseStack.Pose fromOg = poseStack.last();
             LazyRenderers.addLazyRender(new LazyRenderers.LazyRenderer() {
                 @Override
                 public void render(MultiBufferSource.BufferSource bufferSource, PoseStack poseStack, Camera camera, float partialTick) {
-//                    poseStack.pushPose();
-//                    Vec3 offset = Vec3.atLowerCornerOf(blockEntity.getBlockPos()).subtract(camera.getPosition());
-//                    poseStack.translate(offset.x, offset.y, offset.z);
-//                    preparePoseStack(blockEntity, poseStack, facing, partialTick, isFlipped, blockState, isHanging);
+                    poseStack.pushPose();
+                    Vec3 offset = Vec3.atLowerCornerOf(blockEntity.getBlockPos()).subtract(camera.getPosition());
+                    poseStack.translate(offset.x, offset.y, offset.z);
+                    preparePoseStack(blockEntity, poseStack, facing, partialTick, isFlipped, blockState, isHanging);
+                    float[] beamStart = blockEntity.getFixture().getBeamStartPosition();
+                    poseStack.translate(beamStart[0], beamStart[1], beamStart[2]);
+
                     VertexConsumer beamConsumer = bufferSource.getBuffer(TheatricalRenderTypes.BEAM);
-                    fromOg.pose().translate(blockEntity.getFixture().getBeamStartPosition()[0], blockEntity.getFixture().getBeamStartPosition()[1], blockEntity.getFixture().getBeamStartPosition()[2]);
                     float intensity = blockEntity.getIntensity();
                     int color = blockEntity.getColour();
-                    if(color != 0) {
-                        renderLightBeam(beamConsumer, fromOg, blockEntity, partialTick, (float) ((intensity * beamOpacity) / 255f), blockEntity.getFixture().getBeamWidth(), (float) blockEntity.getDistance(), color);
+                    if (color != 0) {
+                        float alpha = (float) ((intensity * beamOpacity) / 255f);
+                        float beamSize = blockEntity.getFixture().getBeamWidth();
+                        float length = (float) blockEntity.getDistance();
+                        if (TheatricalRenderTypes.isShaderPackActive()) {
+                            // One camera-facing ribbon — the 4-face pyramid reads as 4–6 beams under Iris.
+                            renderLightBeamBillboard(beamConsumer, poseStack, camera, blockEntity, alpha, beamSize, length, color);
+                        } else {
+                            renderLightBeam(beamConsumer, poseStack.last(), blockEntity, partialTick, alpha, beamSize, length, color);
+                        }
                     }
-//                    poseStack.popPose();
+                    poseStack.popPose();
                 }
 
                 @Override
@@ -117,6 +128,40 @@ public abstract class FixtureRenderer<T extends BaseLightBlockEntity> implements
         addVertex(builder, m, normal, r, g, b, a, beamSize, -beamSize, 0);
         addVertex(builder, m, normal, r, g, b, a, -beamSize, -beamSize, 0);
         addVertex(builder, m, normal, r, g, b, 0, -beamSize * endMultiplier, -beamSize * endMultiplier, -length);
+    }
+
+    /** Single camera-facing cone ribbon (Iris/Oculus-safe). */
+    protected void renderLightBeamBillboard(VertexConsumer builder, PoseStack stack, Camera camera,
+                                            T tileEntityFixture, float alpha, float beamSize, float length, int color) {
+        int r = (color >> 16) & 0xFF;
+        int g = (color >> 8) & 0xFF;
+        int b = color & 0xFF;
+        int a = (int) (alpha * 255);
+        length += 0.5f;
+        float endMultiplier = 1 + tileEntityFixture.getFocus() * length * 0.03f;
+        float endSize = beamSize * endMultiplier;
+
+        stack.pushPose();
+        Matrix4f inverse = new Matrix4f(stack.last().pose()).invert();
+        Vector4f toCameraLocal = inverse.transform(new Vector4f(0, 0, 0, 1));
+        float angle = 0;
+        if (Math.abs(toCameraLocal.x) > 0.001f || Math.abs(toCameraLocal.y) > 0.001f) {
+            angle = (float) Math.atan2(toCameraLocal.y, toCameraLocal.x);
+        }
+        stack.mulPose(new Quaternionf().rotateZ(angle - (float) (Math.PI / 2)));
+
+        Matrix4f m = stack.last().pose();
+        Matrix3f normal = stack.last().normal();
+        addVertex(builder, m, normal, r, g, b, a, -beamSize, 0, 0);
+        addVertex(builder, m, normal, r, g, b, a, beamSize, 0, 0);
+        addVertex(builder, m, normal, r, g, b, 0, endSize, 0, -length);
+        addVertex(builder, m, normal, r, g, b, 0, -endSize, 0, -length);
+
+        addVertex(builder, m, normal, r, g, b, 0, -endSize, 0, -length);
+        addVertex(builder, m, normal, r, g, b, 0, endSize, 0, -length);
+        addVertex(builder, m, normal, r, g, b, a, beamSize, 0, 0);
+        addVertex(builder, m, normal, r, g, b, a, -beamSize, 0, 0);
+        stack.popPose();
     }
 
     protected void addVertex(VertexConsumer builder, Matrix4f matrix4f, Matrix3f matrix3f, int r, int g, int b, int a, float x, float y, float z) {

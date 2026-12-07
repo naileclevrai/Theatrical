@@ -45,6 +45,7 @@ public class UpdateDMXFixture extends BaseC2SMessage {
         if(be instanceof BaseDMXConsumerLightBlockEntity dmxConsumerLightBlock){
             dmxConsumerLightBlock.setChannelStartPoint(dmxAddress);
             dmxConsumerLightBlock.setUniverse(dmxUniverse);
+            dmxConsumerLightBlock.registerWithNetwork();
         } else if(be instanceof RedstoneInterfaceBlockEntity redstoneInterfaceBlockEntity){
             redstoneInterfaceBlockEntity.setChannelStartPoint(dmxAddress);
             redstoneInterfaceBlockEntity.setUniverse(dmxUniverse);

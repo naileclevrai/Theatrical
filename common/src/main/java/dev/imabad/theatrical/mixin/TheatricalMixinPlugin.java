@@ -1,7 +1,5 @@
 package dev.imabad.theatrical.mixin;
 
-import dev.imabad.theatrical.compat.ModCompat;
-import net.fabricmc.loader.api.FabricLoader;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
@@ -22,8 +20,19 @@ public class TheatricalMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        // Shimmer is installed we won't do any of our fancy lighting things.
-        return !mixinClassName.contains("LevelRendererMixin") || !ModCompat.SHIMMER;
+        if (mixinClassName.contains("LevelRendererMixin") && isClassPresent("com.lowdragmc.shimmer.core.ShimmerMod")) {
+            return false;
+        }
+        return true;
+    }
+
+    private static boolean isClassPresent(String className) {
+        try {
+            Class.forName(className, false, Thread.currentThread().getContextClassLoader());
+            return true;
+        } catch (ClassNotFoundException ignored) {
+            return false;
+        }
     }
 
     @Override

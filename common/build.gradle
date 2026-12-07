@@ -31,8 +31,15 @@ dependencies {
     implementation "org.yaml:snakeyaml:${rootProject.snakeyaml_version}"
     shadowCommon "org.yaml:snakeyaml:${rootProject.snakeyaml_version}"
 
-    // Shimmer
-    modImplementation "com.lowdragmc.shimmer:Shimmer-common:${shimmer_version}"
+    // Shimmer (patched Embeddium/Oculus jar bundles Common classes)
+    if(include_shimmer == "true") {
+        def shimmerJar = rootProject.file(shimmer_local_jar)
+        if (shimmerJar.exists()) {
+            modCompileOnly(files(shimmerJar))
+        } else {
+            modImplementation "com.lowdragmc.shimmer:Shimmer-common:${shimmer_version}"
+        }
+    }
 }
 
 publishing {

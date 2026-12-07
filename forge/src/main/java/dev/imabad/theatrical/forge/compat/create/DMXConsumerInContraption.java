@@ -4,11 +4,14 @@ import ch.bildspur.artnet.rdm.RDMDeviceId;
 import com.simibubi.create.content.contraptions.Contraption;
 import com.simibubi.create.content.trains.entity.CarriageContraption;
 import dev.imabad.theatrical.Theatrical;
+import com.mojang.serialization.DataResult;
 import dev.imabad.theatrical.api.dmx.BaseDMXData;
 import dev.imabad.theatrical.api.dmx.DMXConsumer;
 import dev.imabad.theatrical.net.compat.create.SendBEDataToContraption;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.Arrays;
@@ -60,9 +63,10 @@ public class DMXConsumerInContraption implements DMXConsumer {
             return;
         }
         lastData = dmxValues;
+        if (contraption.entity == null || contraption.entity.level() == null) return;
         new SendBEDataToContraption(
                 contraption.entity.getId(), posInContraption, dmxValues)
-                .sendToChunkListeners(contraption.entity.level().getChunkAt(contraption.entity.blockPosition()));
+                .sendNearEntity(contraption.entity);
     }
 
     @Override
@@ -112,5 +116,10 @@ public class DMXConsumerInContraption implements DMXConsumer {
 
     public byte[] getLastData() {
         return lastData;
+    }
+
+    public void syncToBlockEntityData(CompoundTag blockEntityData) {
+        DataResult<Tag> encoded = BaseDMXData.CODEC.encodeStart(NbtOps.INSTANCE, dmxData);
+        encoded.result().ifPresent(tag -> blockEntityData.put("dmxData", tag));
     }
 }

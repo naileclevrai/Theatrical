@@ -202,10 +202,22 @@ public abstract class BaseLightBlockEntity extends ClientSyncBlockEntity impleme
 
     public static <T extends BlockEntity> void tickInContraption(Level level, T be, Vec3 pos, RayTraceSupplier rayTraceSupplier) {
         BaseLightBlockEntity tile = (BaseLightBlockEntity) be;
-        if(tile.shouldTrace()){
+        if (pos != null && tile.shouldTrace()) {
             tile.distance = tile.doRayTrace(level, pos, rayTraceSupplier);
         }
         tile.tick();
+        if (level.isClientSide() && LightManager.shouldUpdateDynamicLight()) {
+            if (tile.isRemoved()) {
+                tile.setLightEnabled(false);
+            } else if (tile.getEmissionBlock() != null) {
+                tile.lightTick();
+                LightManager.updateTracking(tile);
+                LevelRenderer renderer = Minecraft.getInstance().levelRenderer;
+                if (renderer != null) {
+                    LightManager.updateDynamicLight(tile, renderer);
+                }
+            }
+        }
     }
 
     public void tick() {}
