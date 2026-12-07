@@ -66,7 +66,7 @@ public class TheatricalClient {
         BlockEntityRendererRegistry.register(BlockEntities.LED_FRESNEL.get(), FresnelRenderer::new);
         BlockEntityRendererRegistry.register(BlockEntities.LED_PANEL.get(), LEDPanelRenderer::new);
         BlockEntityRendererRegistry.register(BlockEntities.BASIC_LIGHTING_DESK.get(), BasicLightingConsoleRenderer::new);
-        artNetManager = new ArtNetManager();
+        BlockEntityRendererRegistry.register(BlockEntities.TRUSS_CIRCLE.get(), dev.imabad.theatrical.client.blockentities.CircleTrussRenderer::new);        artNetManager = new ArtNetManager();
         ClientTickEvent.CLIENT_LEVEL_POST.register(world -> {
             if (TheatricalConfig.INSTANCE.CLIENT.artnetEnabled && artNetManager != null) {
                 TheatricalArtNetClient client = artNetManager.getClient();

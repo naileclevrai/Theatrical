@@ -114,6 +114,14 @@ public class TheatricalDatagenFabric implements DataGeneratorEntrypoint {
             translationBuilder.add(Blocks.PIPE_BLOCK.get(), "Rigging Pipe");
             translationBuilder.add(Blocks.LED_FRESNEL.get(), "LED Fresnel");
             translationBuilder.add(Blocks.TRUSS_BLOCK.get(), "MT100 Truss");
+            translationBuilder.add(Blocks.TRUSS_CIRCLE.get(), "MT100 Circle Truss");
+            translationBuilder.add("item.theatrical.truss_circle.radius", "Radius: %s");
+            translationBuilder.add("item.theatrical.truss_circle.pieces", "%s pieces for this radius");
+            translationBuilder.add("item.theatrical.truss_circle.hint.place", "Place: one 45° segment");
+            translationBuilder.add("item.theatrical.truss_circle.hint.ring", "Sneak + place: build a full ring");
+            translationBuilder.add("item.theatrical.truss_circle.hint.radius", "Sneak + use in air: cycle radius (2–12)");
+            translationBuilder.add("item.theatrical.truss_circle.blocked", "That circle does not fit — something is in the way.");
+            translationBuilder.add("item.theatrical.truss_circle.need_pieces", "Need %s pieces for this ring (holding %s)");
             translationBuilder.add(Blocks.REDSTONE_INTERFACE.get(), "Redstone Interface");
             translationBuilder.add(Blocks.TANK_TRAP.get(), "Tank Trap");
             translationBuilder.add(Blocks.LED_PANEL.get(), "LED Panel");

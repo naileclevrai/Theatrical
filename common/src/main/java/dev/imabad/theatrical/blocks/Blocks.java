@@ -10,6 +10,7 @@ import dev.imabad.theatrical.blocks.light.FresnelBlock;
 import dev.imabad.theatrical.blocks.light.LEDPanelBlock;
 import dev.imabad.theatrical.blocks.light.MovingLightBlock;
 import dev.imabad.theatrical.blocks.light.MovingWashBlock;
+import dev.imabad.theatrical.blocks.rigging.CircleTrussBlock;
 import dev.imabad.theatrical.blocks.rigging.TankTrapBlock;
 import dev.imabad.theatrical.blocks.rigging.TrussBlock;
 import net.minecraft.core.BlockPos;
@@ -29,6 +30,7 @@ public class Blocks {
     public static final RegistrySupplier<Block> LED_FRESNEL = BLOCKS.register("led_fresnel", FresnelBlock::new);
     public static final RegistrySupplier<Block> ART_NET_INTERFACE = BLOCKS.register("artnet_interface", ArtNetInterfaceBlock::new);
     public static final RegistrySupplier<RotatedPillarBlock> TRUSS_BLOCK = BLOCKS.register("truss", TrussBlock::new);
+    public static final RegistrySupplier<Block> TRUSS_CIRCLE = BLOCKS.register("truss_circle", CircleTrussBlock::new);
     public static final RegistrySupplier<Block> REDSTONE_INTERFACE = BLOCKS.register("redstone_interface", RedstoneInterfaceBlock::new);
     public static final RegistrySupplier<Block> TANK_TRAP = BLOCKS.register("tank_trap", TankTrapBlock::new);
     public static final RegistrySupplier<Block> LED_PANEL = BLOCKS.register("led_panel", LEDPanelBlock::new);

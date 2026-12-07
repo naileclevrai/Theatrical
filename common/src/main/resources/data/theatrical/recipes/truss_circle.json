@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "theatrical:truss" }
+  ],
+  "result": {
+    "item": "theatrical:truss_circle",
+    "count": 1
+  }
+}

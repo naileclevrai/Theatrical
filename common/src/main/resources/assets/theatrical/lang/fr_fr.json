@@ -1,0 +1,10 @@
+{
+  "block.theatrical.truss_circle": "Truss circulaire MT100",
+  "item.theatrical.truss_circle.blocked": "Ce cercle ne rentre pas — quelque chose bloque.",
+  "item.theatrical.truss_circle.hint.place": "Poser : un segment à 45°",
+  "item.theatrical.truss_circle.hint.radius": "Sneak + clic dans le vide : changer le rayon (2–12)",
+  "item.theatrical.truss_circle.hint.ring": "Sneak + poser : construire l'anneau entier",
+  "item.theatrical.truss_circle.need_pieces": "Il faut %s pièces pour cet anneau (tu en as %s)",
+  "item.theatrical.truss_circle.pieces": "%s pièces pour ce rayon",
+  "item.theatrical.truss_circle.radius": "Rayon : %s"
+}
