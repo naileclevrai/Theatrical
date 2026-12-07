@@ -3,6 +3,7 @@ package dev.imabad.theatrical.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Tuple;
 import net.minecraft.world.phys.Vec3;
 
@@ -39,6 +40,7 @@ public class LazyRenderers {
                     a.render(renderer, poseStack, camera, partialTick);
                 }
             }
+            renderer.endBatch(RenderType.cutout());
             renderer.endBatch();
             renderers.clear();
         }
